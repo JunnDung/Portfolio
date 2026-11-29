@@ -299,7 +299,7 @@ export function Projects() {
                 <p className="font-mono text-xs md:text-[13px] uppercase tracking-[-0.02em] text-inkLight/90 mb-2">
                   {copy.eyebrow}
                 </p>
-                <h2 className="font-sans text-3xl sm:text-4xl md:text-[38px] font-semibold tracking-[-0.04em] leading-[1.06] text-white">
+                <h2 className="font-sans text-3xl sm:text-4xl md:text-[38px] font-semibold tracking-[-0.025em] leading-[1.2] text-white">
                   {copy.heading}
                 </h2>
               </div>
@@ -453,7 +453,7 @@ export function Projects() {
               <p className="font-mono text-xs md:text-[14px] uppercase tracking-[-0.02em] text-inkLight/90 mb-3">
                 {copy.eyebrow}
               </p>
-              <h2 className="font-sans text-3xl sm:text-4xl md:text-[42px] font-semibold tracking-[-0.04em] leading-[1.08] text-white">
+              <h2 className="font-sans text-3xl sm:text-4xl md:text-[42px] font-semibold tracking-[-0.025em] leading-[1.2] text-white">
                 {copy.heading}
               </h2>
             </div>
@@ -504,7 +504,7 @@ export function Projects() {
               className="mb-14"
             >
               <div className="flex items-center justify-between border-b border-white/15 pb-4 mb-2">
-                <h3 className="font-sans text-2xl md:text-3xl font-extrabold uppercase tracking-[-0.03em] leading-[1.16] text-white">
+                <h3 className="font-sans text-2xl md:text-3xl font-extrabold uppercase tracking-[-0.015em] leading-[1.3] text-white">
                   {copy.archiveTitle}
                 </h3>
                 <span className="font-mono text-xs uppercase tracking-[0.06em] text-inkLightMuted">
@@ -730,14 +730,14 @@ function KpDemoPosterCard({
 
       <div className="shrink-0">
         <h3
-          className={`font-display font-extrabold uppercase text-[38px] xl:text-[46px] leading-[1.12] tracking-[-0.01em] pt-0.5 transition-colors duration-300 mb-2 ${
+          className={`font-display font-extrabold uppercase text-[38px] xl:text-[46px] leading-[1.18] tracking-[-0.005em] pt-0.5 transition-colors duration-300 mb-2 ${
             isActive ? 'text-white' : 'text-brand'
           }`}
         >
           {project.name}
         </h3>
         <p
-          className={`font-sans text-[16px] xl:text-[19px] font-semibold tracking-[-0.03em] leading-[1.18] transition-colors duration-300 ${
+          className={`font-sans text-[16px] xl:text-[18.5px] font-semibold tracking-[-0.015em] leading-[1.3] transition-colors duration-300 ${
             isActive ? 'text-white' : 'text-ink'
           }`}
         >

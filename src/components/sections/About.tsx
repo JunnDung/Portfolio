@@ -77,7 +77,7 @@ export function About() {
 
         {/* Scroll-Highlighted Editorial Manifesto */}
         <div ref={manifestoRef} className="max-w-5xl mb-16 md:mb-24">
-          <h2 className="font-sans font-semibold tracking-[-0.035em] text-[clamp(1.65rem,3.6vw,3.15rem)] leading-[1.36] text-ink">
+          <h2 className="font-sans font-semibold tracking-[-0.02em] text-[clamp(1.65rem,3.5vw,3.1rem)] leading-[1.42] text-ink">
             {copy.manifestoLead}
             <HighlightWord progress={scrollYProgress} range={[0.05, 0.34]}>
               {copy.hl1}

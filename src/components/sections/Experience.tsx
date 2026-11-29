@@ -55,7 +55,7 @@ export function Experience() {
             </p>
             <TextMaskReveal
               as="h2"
-              className="font-sans text-3xl sm:text-5xl md:text-[54px] font-extrabold uppercase tracking-[-0.035em] leading-[1.14] text-white"
+              className="font-sans text-3xl sm:text-5xl md:text-[52px] font-extrabold uppercase tracking-[-0.015em] leading-[1.32] text-white"
             >
               {copy.heading}
             </TextMaskReveal>
@@ -128,7 +128,7 @@ export function Experience() {
                 <p className="font-mono text-xs uppercase tracking-[0.04em] text-brand font-semibold">
                   {copy.internshipEyebrow}
                 </p>
-                <h3 className="font-sans text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase tracking-[-0.03em] leading-[1.18] text-ink">
+                <h3 className="font-sans text-2xl sm:text-3xl md:text-[36px] font-extrabold uppercase tracking-[-0.015em] leading-[1.34] text-ink">
                   {copy.internshipTitle}
                 </h3>
                 <p className="text-sm md:text-base text-inkMuted leading-relaxed max-w-xl">

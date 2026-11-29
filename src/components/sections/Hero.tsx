@@ -109,7 +109,7 @@ export function Hero() {
           </FadeIn>
 
           {/* Monumental Display Title (Native Vietnamese Be Vietnam Pro 800 — zero diacritic overlap, crisp 2-line balance) */}
-          <h1 className="font-sans font-extrabold uppercase text-ink leading-[1.12] tracking-[-0.04em] text-[clamp(2.35rem,5.2vw,4.85rem)] mb-6 md:mb-8">
+          <h1 className="font-sans font-extrabold uppercase text-ink leading-[1.24] tracking-[-0.02em] text-[clamp(2.3rem,5vw,4.75rem)] mb-6 md:mb-8">
             <TextMaskReveal delay={0.1} as="span" className="block">
               {copy.nameLine}
             </TextMaskReveal>

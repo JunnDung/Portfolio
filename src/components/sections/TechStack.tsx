@@ -32,7 +32,7 @@ export function TechStack() {
             </p>
             <TextMaskReveal
               as="h2"
-              className="font-sans text-3xl sm:text-5xl md:text-[54px] font-extrabold uppercase tracking-[-0.035em] leading-[1.14] text-ink"
+              className="font-sans text-3xl sm:text-5xl md:text-[52px] font-extrabold uppercase tracking-[-0.015em] leading-[1.32] text-ink"
             >
               {copy.heading}
             </TextMaskReveal>
@@ -87,7 +87,7 @@ export function TechStack() {
         {/* Repository Evidence Cards */}
         <div>
           <div className="flex items-center justify-between pb-4 mb-6 border-b border-line">
-            <h3 className="font-sans text-2xl md:text-3xl font-extrabold uppercase tracking-[-0.03em] leading-[1.16] text-ink">
+            <h3 className="font-sans text-2xl md:text-3xl font-extrabold uppercase tracking-[-0.015em] leading-[1.3] text-ink">
               {copy.evidenceTitle}
             </h3>
             <span className="font-mono text-xs uppercase text-inkMuted hidden sm:inline">

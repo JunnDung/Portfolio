@@ -107,7 +107,7 @@ export function Contact() {
               <div className="lg:col-span-8">
                 <TextMaskReveal
                   as="h2"
-                  className="font-sans font-extrabold uppercase text-4xl sm:text-5xl md:text-6xl lg:text-[66px] leading-[1.14] tracking-[-0.035em] text-ink"
+                  className="font-sans font-extrabold uppercase text-3xl sm:text-5xl md:text-[54px] lg:text-[60px] leading-[1.34] tracking-[-0.015em] text-ink"
                 >
                   {copy.headlinePrefix}
                   <span className="text-brand">{copy.headlineAccent}</span>

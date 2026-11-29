@@ -1,267 +1,174 @@
-import { projects } from '../../data/projects';
-import { profile } from '../../data/profile';
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Github, Code2, Database, Eye, Brain } from 'lucide-react';
-import { FadeIn, TypingText, StaggerContainer, itemVariants } from '../animations';
+import { useRef, useState, type MouseEvent } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import { projects, techStack } from '../../data/projects';
+import { TextMaskReveal, FadeIn } from '../animations';
 import { Button } from '../ui/Button';
+import { HeroProjectTiles } from '../illustrations/HeroProjectTiles';
+import { useLanguage } from '../../context/LanguageContext';
+import { UI_COPY } from '../../data/translations';
 
-const floatingCards = [
-  { icon: Eye, label: 'Computer Vision', left: '2%', right: undefined, y: '10%', delay: 0.2 },
-  { icon: Brain, label: 'LLM & RAG', left: undefined, right: '2%', y: '10%', delay: 0.4 },
-  { icon: Code2, label: 'Python & APIs', left: undefined, right: '2%', y: '85%', delay: 0.6 },
-  { icon: Database, label: 'Data & Evaluation', left: '4%', right: undefined, y: '88%', delay: 0.8 },
-];
+const DOMAIN_KEYS = ['CV', 'RG', 'ML', 'FS'] as const;
 
 export function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const { lang } = useLanguage();
+  const copy = UI_COPY[lang].hero;
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const [pointer, setPointer] = useState({ x: 50, y: 45, normX: 0, normY: 0 });
+
   const { scrollYProgress } = useScroll({
-    target: containerRef,
+    target: wrapperRef,
     offset: ['start start', 'end start'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [0, 150]);
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  // KP3-style smooth scroll recession as the stepped dark Projects curtain glides up over Hero
+  const contentScale = useTransform(scrollYProgress, [0, 1], [1, prefersReduced ? 1 : 0.94]);
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, prefersReduced ? 0 : -48]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, prefersReduced ? 1 : 0.28]);
+  const tilesY = useTransform(scrollYProgress, [0, 1], [0, prefersReduced ? 0 : -90]);
+
+  const handlePointerMove = (event: MouseEvent<HTMLElement>) => {
+    if (prefersReduced) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    const normX = (event.clientX - rect.left) / rect.width - 0.5;
+    const normY = (event.clientY - rect.top) / rect.height - 0.5;
+    setPointer({ x, y, normX, normY });
+  };
+
+  const aiCount = projects.filter((p) => p.category === 'ai' || p.category === 'rag').length;
 
   return (
-    <section
-      ref={containerRef}
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
-    >
-      {/* Video Background */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="absolute inset-0 w-full h-full object-cover opacity-30"
+    <div ref={wrapperRef} className="relative z-10">
+      <section
+        data-band-tone="light"
+        onMouseMove={handlePointerMove}
+        aria-label="Nguyen Viet Dung Introduction"
+        className="md:sticky md:top-0 relative min-h-[96svh] flex flex-col justify-between bg-paper text-ink pt-24 pb-10 md:pt-28 md:pb-12 overflow-hidden"
       >
-        <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260514_102933_4e8f73b5-775a-4179-b2fb-472f59063dcd.mp4" type="video/mp4" />
-      </video>
-      
-      {/* Overlay to ensure content readability */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/70 to-background" />
-      
-      {/* Animated Grid Background */}
-      <div className="absolute inset-0 grid-bg opacity-30 -z-10" />
-      
-      {/* Gradient Orbs */}
-      <motion.div
-        className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent/5 rounded-full blur-[128px]"
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.3, 0.5, 0.3],
-        }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-primary/5 rounded-full blur-[128px]"
-        animate={{
-          scale: [1.2, 1, 1.2],
-          opacity: [0.3, 0.5, 0.3],
-        }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-      />
+        {/* Subtle Base Architectural Blueprint Pattern */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hero-print-grid opacity-[0.22]"
+        />
 
-      {/* Floating Tech Cards */}
-      {floatingCards.map((card, index) => (
+        {/* Pointer-Illuminated High-Contrast Blueprint Reveal */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hero-print-grid opacity-85 transition-opacity duration-300"
+          style={{
+            maskImage: `radial-gradient(240px circle at ${pointer.x}% ${pointer.y}%, black 0%, transparent 100%)`,
+            WebkitMaskImage: `radial-gradient(240px circle at ${pointer.x}% ${pointer.y}%, black 0%, transparent 100%)`,
+          }}
+        />
+
+        {/* Rich Editorial Polaroid Project Previews with Scroll Depth Lift */}
         <motion.div
-          key={index}
-          className="absolute hidden lg:flex items-center gap-3 bg-surface2/80 backdrop-blur-sm border border-white/5 rounded-2xl px-4 py-3 z-0 pointer-events-none"
-          style={{ left: card.left, right: card.right, top: card.y }}
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
-          transition={{ delay: card.delay + 1, duration: 0.6, ease: [0.16, 1, 0.3, 1], repeat: Infinity, repeatType: 'reverse' }}
+          style={{ y: tilesY, opacity: contentOpacity }}
+          className="absolute inset-0 z-10 pointer-events-none"
         >
-          <card.icon className="w-5 h-5 text-accent" />
-          <span className="text-sm text-primary">{card.label}</span>
+          <HeroProjectTiles normX={pointer.normX} normY={pointer.normY} />
         </motion.div>
-      ))}
 
-      {/* Main Content */}
-      <motion.div
-        className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-20"
-        style={{ y, opacity }}
-      >
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
-          {/* Left - Text Content */}
-          <div className="text-center lg:text-left">
-            <StaggerContainer staggerDelay={0.1}>
-              {/* Status Badge */}
-              <motion.div
-                variants={itemVariants}
-                className="inline-flex items-center gap-2 bg-surface2 border border-white/5 rounded-full px-4 py-2 mb-8"
-              >
-                <motion.span
-                  className="w-2 h-2 bg-green-500 rounded-full"
-                  animate={{ scale: [1, 1.2, 1], opacity: [1, 0.7, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                />
-                <span className="text-sm text-muted">Available for internships</span>
-              </motion.div>
-
-              {/* Main Heading */}
-              <motion.h1
-                variants={itemVariants}
-                className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold text-primary tracking-tight mb-6"
-              >
-                <span className="block">Dung</span>
-                <span className="block text-accent">Nguyen</span>
-              </motion.h1>
-
-              {/* Subheading with typing */}
-              <motion.div
-                variants={itemVariants}
-                className="text-lg sm:text-xl md:text-2xl text-muted mb-6 min-h-[3.5rem] md:min-h-[4rem]"
-              >
-                <TypingText
-                  text={profile.headline}
-                  delay={0.5}
-                  speed={40}
-                />
-              </motion.div>
-
-              {/* Description */}
-              <motion.p
-                variants={itemVariants}
-                className="text-base md:text-lg text-muted/80 max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed"
-              >
-                Building AI applications from data to working demos: Vietnamese OCR, vehicle tracking,
-                restricted-zone alerts and source-grounded library search. Learning through model
-                fine-tuning, evaluation and practical software engineering.
-              </motion.p>
-
-              {/* CTA Buttons */}
-              <motion.div
-                variants={itemVariants}
-                className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start"
-              >
-                <Button icon="arrow" href="#projects">
-                  View Projects
-                </Button>
-                <Button variant="secondary" icon="external" href="#contact">
-                  Contact Me
-                </Button>
-              </motion.div>
-            </StaggerContainer>
-
-            {/* Tech Badges */}
-            <FadeIn delay={1.2} className="mt-12">
-              <div className="flex flex-wrap gap-3 justify-center lg:justify-start">
-                {['Python', 'PyTorch', 'YOLO', 'FastAPI', 'RAG'].map((tech) => (
-                  <motion.span
-                    key={tech}
-                    className="px-3 py-1.5 bg-surface2 border border-white/5 rounded-full text-xs text-muted"
-                    whileHover={{ scale: 1.05, borderColor: 'rgba(207, 202, 183, 0.3)' }}
-                  >
-                    {tech}
-                  </motion.span>
-                ))}
-              </div>
-            </FadeIn>
-          </div>
-
-          {/* Right - Developer Card */}
-          <FadeIn delay={0.5} direction="left" className="hidden lg:block">
-            <motion.div
-              className="relative"
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              {/* Main Card */}
-              <div className="bg-surface2 border border-white/5 rounded-3xl p-6 glow-border">
-                {/* Card Header */}
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="flex gap-2">
-                    <div className="w-3 h-3 rounded-full bg-red-500" />
-                    <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                    <div className="w-3 h-3 rounded-full bg-green-500" />
-                  </div>
-                  <span className="text-xs text-muted">portfolio.ts</span>
+        {/* Main Centered Editorial Core with Scroll Curtain Recession */}
+        <motion.div
+          style={{ scale: contentScale, y: contentY, opacity: contentOpacity }}
+          className="relative z-20 max-w-5xl mx-auto px-5 md:px-8 my-auto text-center flex flex-col items-center will-change-transform"
+        >
+          {/* Overlapping Domain Tokens with Hover Mono Tooltips */}
+          <FadeIn delay={0.04} className="mb-5 md:mb-7">
+            <div className="inline-flex items-center">
+              {DOMAIN_KEYS.map((abbr, idx) => (
+                <div
+                  key={abbr}
+                  className={`group relative flex items-center justify-center w-10 h-10 rounded-full border-2 border-paper font-mono text-[11px] font-semibold transition-transform duration-200 hover:z-20 hover:-translate-y-1 cursor-default ${
+                    idx === 0
+                      ? 'bg-brand text-white'
+                      : idx % 2 === 1
+                        ? 'bg-obsidian text-white'
+                        : 'bg-white text-ink border-ink/15'
+                  } ${idx > 0 ? '-ml-2.5' : ''}`}
+                >
+                  {abbr}
+                  <span className="pointer-events-none opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200 absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-[2px] bg-ink text-white px-2 py-1 font-mono text-[10px] uppercase tracking-tight shadow-lg">
+                    {copy.domainTips[abbr]}
+                  </span>
                 </div>
-
-                {/* Code Content */}
-                <div className="space-y-3 font-mono text-sm">
-                  <div className="flex gap-2">
-                    <span className="text-purple-400">const</span>
-                    <span className="text-blue-400">developer</span>
-                    <span className="text-primary"> = {'{'}</span>
-                  </div>
-                  <div className="pl-6 space-y-2">
-                    <div className="flex gap-2">
-                      <span className="text-primary">name</span>
-                      <span className="text-muted">:</span>
-                      <span className="text-green-400">"{profile.name}"</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-primary">role</span>
-                      <span className="text-muted">:</span>
-                      <span className="text-green-400">"Aspiring AI Engineer"</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-primary">university</span>
-                      <span className="text-muted">:</span>
-                      <span className="text-green-400">"UTH"</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <span className="text-primary">passion</span>
-                      <span className="text-muted">:</span>
-                      <span className="text-green-400">"Applied AI"</span>
-                    </div>
-                  </div>
-                  <div><span className="text-primary">{'}'}</span><span className="text-primary">;</span></div>
-                </div>
-
-                {/* Stats Row */}
-                <div className="mt-6 pt-6 border-t border-white/5 grid grid-cols-3 gap-4">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-accent">{projects.length}</div>
-                    <div className="text-xs text-muted">Projects</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-accent">IT</div>
-                    <div className="text-xs text-muted">Student</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-accent">5+</div>
-                    <div className="text-xs text-muted">Languages</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* GitHub Link */}
-              <motion.a
-                href={profile.github}
-                aria-label="GitHub profile"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="absolute -bottom-4 -right-4 bg-surface3 border border-white/5 rounded-2xl p-4 hover:bg-surface2 transition-colors"
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Github className="w-6 h-6 text-primary" />
-              </motion.a>
-            </motion.div>
+              ))}
+            </div>
           </FadeIn>
-        </div>
-      </motion.div>
 
-      {/* Scroll Indicator */}
-      <motion.div
-        className="absolute hidden md:block bottom-8 left-1/2 -translate-x-1/2"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.5, duration: 0.6 }}
-      >
-        <motion.div
-          className="flex flex-col items-center gap-2"
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <span className="text-xs text-muted uppercase tracking-widest">Scroll</span>
-          <div className="w-px h-8 bg-gradient-to-b from-transparent via-accent/50 to-transparent" />
+          {/* Top Kicker */}
+          <FadeIn delay={0.08}>
+            <p className="font-mono text-[11px] md:text-[12.5px] uppercase tracking-[0.05em] text-inkMuted mb-5 md:mb-6">
+              <span className="text-brand font-semibold">●</span> {copy.kicker}
+            </p>
+          </FadeIn>
+
+          {/* Monumental Display Title (Native Vietnamese Be Vietnam Pro 800 — zero diacritic overlap, crisp 2-line balance) */}
+          <h1 className="font-sans font-extrabold uppercase text-ink leading-[1.12] tracking-[-0.04em] text-[clamp(2.35rem,5.2vw,4.85rem)] mb-6 md:mb-8">
+            <TextMaskReveal delay={0.1} as="span" className="block">
+              {copy.nameLine}
+            </TextMaskReveal>
+            <TextMaskReveal delay={0.18} as="span" className="block">
+              {copy.rolePrefix} <span className="text-brand">{copy.roleAccent}</span>
+            </TextMaskReveal>
+          </h1>
+
+          {/* Concise Grounded Lead Copy */}
+          <FadeIn delay={0.26} className="max-w-2xl mb-8 md:mb-9">
+            <p className="text-[15px] md:text-[18px] text-ink/80 font-normal leading-relaxed">
+              {copy.lead}
+            </p>
+          </FadeIn>
+
+          {/* Primary CTA Row */}
+          <FadeIn delay={0.32}>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button href="#projects" variant="brand" size="lg" icon="arrow">
+                {copy.ctaProjects}
+              </Button>
+              <Button href="#about" variant="dark" size="lg" icon="none">
+                {copy.ctaAbout}
+              </Button>
+              <Button href="#contact" variant="outline" size="lg" icon="external">
+                {copy.ctaContact}
+              </Button>
+            </div>
+          </FadeIn>
         </motion.div>
-      </motion.div>
-    </section>
+
+        {/* Bottom Compact Architectural Spec Bar */}
+        <motion.div
+          style={{ opacity: contentOpacity }}
+          className="relative z-20 max-w-7xl w-full mx-auto px-5 md:px-8 pt-10"
+        >
+          <div className="border-t border-ink/12 pt-4 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-[0.06em] text-inkMuted">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              <span>
+                <strong className="text-ink font-semibold">{String(projects.length).padStart(2, '0')}</strong> {copy.statProjects}
+              </span>
+              <span>
+                <strong className="text-brand font-semibold">{String(aiCount).padStart(2, '0')}</strong> {copy.statAi}
+              </span>
+              <span>
+                <strong className="text-ink font-semibold">{String(techStack.languages.length).padStart(2, '0')}</strong> {copy.statLangs}
+              </span>
+            </div>
+
+            <a
+              href="#projects"
+              className="inline-flex items-center gap-2 text-ink hover:text-brand transition-colors"
+            >
+              <span>{copy.scrollCue}</span>
+              <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </motion.div>
+      </section>
+    </div>
   );
 }

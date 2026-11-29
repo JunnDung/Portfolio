@@ -1,94 +1,86 @@
-import { motion } from 'framer-motion';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, Play } from 'lucide-react';
 
 interface ButtonProps {
   children: React.ReactNode;
-  variant?: 'primary' | 'secondary' | 'ghost';
+  variant?: 'brand' | 'dark' | 'light' | 'outline' | 'outlineDark';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   onClick?: () => void;
-  icon?: 'arrow' | 'external' | 'none';
+  icon?: 'arrow' | 'external' | 'play' | 'none';
   href?: string;
+  type?: 'button' | 'submit' | 'reset';
 }
-
-const easing = [0.16, 1, 0.3, 1];
 
 export function Button({
   children,
-  variant = 'primary',
+  variant = 'brand',
   size = 'md',
   className = '',
   onClick,
   icon = 'none',
   href,
+  type = 'button',
 }: ButtonProps) {
-  const baseStyles = 'inline-flex items-center justify-center font-medium transition-all duration-300 cursor-pointer rounded-full';
-  
+  const baseStyles =
+    'kp-shine group inline-flex items-center justify-center gap-2.5 font-mono uppercase tracking-[-0.01em] font-medium cursor-pointer rounded-[2px] select-none';
+
   const variants = {
-    primary: 'bg-primary text-background hover:bg-accent',
-    secondary: 'bg-surface2 text-primary border border-white/10 hover:border-white/20 hover:bg-surface3',
-    ghost: 'bg-transparent text-primary hover:bg-white/5',
+    brand: 'bg-brand text-white hover:bg-brandDeep',
+    dark: 'bg-ink text-white hover:bg-brand',
+    light: 'bg-white text-ink hover:bg-brand hover:text-white',
+    outline: 'bg-transparent text-ink border border-ink/25 hover:border-brand hover:text-brand',
+    outlineDark:
+      'bg-transparent text-inkLight border border-white/25 hover:border-brand hover:bg-brand hover:text-white',
   };
 
   const sizes = {
-    sm: 'px-4 py-2 text-xs',
-    md: 'px-6 py-3 text-sm',
-    lg: 'px-8 py-4 text-base',
+    sm: 'px-3.5 py-2 text-[11px]',
+    md: 'px-5 py-3 text-xs',
+    lg: 'px-6 py-3.5 text-xs md:text-[13px]',
   };
 
-  const iconSizes = {
-    sm: 'w-8 h-8',
-    md: 'w-10 h-10',
-    lg: 'w-12 h-12',
+  const renderIcon = () => {
+    if (icon === 'none') return null;
+    if (icon === 'play') {
+      return <Play className="w-3 h-3 fill-current" aria-hidden="true" />;
+    }
+    const IconComp = icon === 'external' ? ArrowUpRight : ArrowRight;
+    return (
+      <IconComp
+        aria-hidden="true"
+        className="w-3.5 h-3.5 transition-transform duration-300 ease-editorial group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+      />
+    );
   };
 
-  const iconElement = icon === 'arrow' ? (
-    <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
-  ) : icon === 'external' ? (
-    <ExternalLink className="w-4 h-4 md:w-5 md:h-5" />
-  ) : null;
-
-  const buttonContent = (
+  const content = (
     <>
       <span>{children}</span>
-      {iconElement && (
-        <motion.span
-          className={`${iconSizes[size]} bg-black/20 rounded-full flex items-center justify-center ml-2`}
-          whileHover={{ scale: 1.05 }}
-          transition={{ duration: 0.2, ease: easing }}
-        >
-          {iconElement}
-        </motion.span>
-      )}
+      {renderIcon()}
     </>
   );
 
   if (href) {
     const isExternal = href.startsWith('http') || href.startsWith('//');
     return (
-      <motion.a
+      <a
         href={href}
         target={isExternal ? '_blank' : undefined}
         rel={isExternal ? 'noopener noreferrer' : undefined}
         className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
-        whileHover={{ scale: 1.02, y: -2 }}
-        whileTap={{ scale: 0.98 }}
-        transition={{ duration: 0.2, ease: easing }}
       >
-        {buttonContent}
-      </motion.a>
+        {content}
+      </a>
     );
   }
 
   return (
-    <motion.button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+    <button
+      type={type}
       onClick={onClick}
-      whileHover={{ scale: 1.02, y: -2 }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ duration: 0.2, ease: easing }}
+      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
     >
-      {buttonContent}
-    </motion.button>
+      {content}
+    </button>
   );
 }

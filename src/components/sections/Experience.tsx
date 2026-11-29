@@ -1,129 +1,118 @@
-import { motion } from 'framer-motion';
-import { GraduationCap, Briefcase, Calendar } from 'lucide-react';
-import { FadeIn } from '../animations';
-import { timeline } from '../../data/projects';
+import { useRef } from 'react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { Check } from 'lucide-react';
+import { VerticalRules, TextMaskReveal, FadeIn } from '../animations';
+import { Button } from '../ui/Button';
+import { useLanguage } from '../../context/LanguageContext';
+import { UI_COPY } from '../../data/translations';
+
+interface JourneyEntry {
+  kind: string;
+  period: string;
+  title: string;
+  subtitle: string;
+  description: string;
+}
 
 export function Experience() {
+  const { lang } = useLanguage();
+  const copy = UI_COPY[lang].experience;
+
+  const railRef = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: railRef,
+    offset: ['start 80%', 'end 60%'],
+  });
+
+  const scaleY = useTransform(scrollYProgress, [0, 1], [prefersReduced ? 1 : 0, 1]);
+
+  const entries: JourneyEntry[] = [
+    {
+      kind: copy.educationKind,
+      period: copy.educationPeriod,
+      title: copy.educationSchool,
+      subtitle: copy.educationDegree,
+      description: copy.educationDesc,
+    },
+    ...copy.items,
+  ];
+
   return (
     <section
       id="experience"
-      className="relative py-24 md:py-32 lg:py-40 bg-surface overflow-hidden"
+      data-band-tone="dark"
+      className="step-top-dark relative z-40 bg-obsidian text-inkLight pt-24 pb-24 md:pt-32 md:pb-32 overflow-x-clip"
     >
-      <div className="relative max-w-6xl mx-auto px-4 md:px-6 lg:px-8">
-        {/* Section Header */}
-        <FadeIn className="text-center mb-16 md:mb-20">
-          <span className="inline-block text-xs md:text-sm uppercase tracking-[0.2em] text-accent mb-4">
-            Journey
-          </span>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-primary mb-4">
-            Education & Experience
-          </h2>
-          <p className="text-base md:text-lg text-muted/80 max-w-2xl mx-auto">
-            Learning AI engineering through personal applications, team projects and university coursework.
-          </p>
-        </FadeIn>
+      <VerticalRules tone="dark" />
 
-        {/* Timeline */}
-        <div className="relative">
-          {/* Timeline Line */}
-          <div className="absolute left-0 md:left-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-accent/50 via-accent/20 to-transparent md:-translate-x-1/2" />
-
-          {/* Education */}
-          <FadeIn delay={0.2} className="mb-16">
-            <div className="relative pl-8 md:pl-0 md:grid md:grid-cols-2 md:gap-12">
-              {/* Timeline Dot */}
-              <motion.div
-                className="absolute left-0 md:left-1/2 top-0 w-4 h-4 bg-accent rounded-full border-4 border-background md:-translate-x-1/2 -translate-x-1/2"
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.4, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              />
-
-              {/* Content - Right side for education */}
-              <div className="md:ml-auto md:pl-12">
-                <motion.div
-                  className="bg-surface2 border border-white/5 rounded-3xl p-6 md:p-8"
-                  initial={{ opacity: 0, x: 50 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.3, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
-                      <GraduationCap className="w-5 h-5 text-accent" />
-                    </div>
-                    <span className="text-xs uppercase tracking-wider text-accent">Education</span>
-                  </div>
-
-                  <h3 className="text-xl font-semibold text-primary mb-2">
-                    {timeline.education.school}
-                  </h3>
-                  
-                  <div className="flex flex-wrap gap-3 text-sm text-muted mb-4">
-                    <span className="flex items-center gap-1">
-                      <GraduationCap className="w-3.5 h-3.5" />
-                      {timeline.education.degree}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {timeline.education.period}
-                    </span>
-                  </div>
-
-                  <p className="text-sm text-muted/80 leading-relaxed">
-                    {timeline.education.description}
-                  </p>
-                </motion.div>
-              </div>
-            </div>
+      <div className="relative z-10 max-w-[1300px] mx-auto px-5 md:px-10">
+        {/* Header */}
+        <div className="grid lg:grid-cols-12 gap-6 items-end mb-14 md:mb-16">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-xs md:text-[14px] uppercase tracking-[-0.02em] text-inkLight/80 mb-4">
+              {copy.eyebrow}
+            </p>
+            <TextMaskReveal
+              as="h2"
+              className="font-sans text-3xl sm:text-5xl md:text-[54px] font-extrabold uppercase tracking-[-0.035em] leading-[1.14] text-white"
+            >
+              {copy.heading}
+            </TextMaskReveal>
+          </div>
+          <FadeIn delay={0.08} className="lg:col-span-5">
+            <p className="text-sm md:text-base text-inkLightMuted leading-relaxed">
+              {copy.subtitle}
+            </p>
           </FadeIn>
+        </div>
 
-          {/* Experience Items */}
-          <div className="space-y-12">
-            {timeline.experience.map((exp, index) => (
-              <FadeIn key={index} delay={0.3 + index * 0.15}>
-                <div className="relative pl-8 md:pl-0 md:grid md:grid-cols-2 md:gap-12">
-                  {/* Timeline Dot */}
-                  <motion.div
-                    className="absolute left-0 md:left-1/2 top-0 w-3 h-3 bg-surface3 rounded-full border-2 border-accent md:-translate-x-1/2 -translate-x-1/2"
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.4 + index * 0.1, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        {/* Scroll-Driven Vermilion Progress Ledger */}
+        <div ref={railRef} className="relative pl-6 md:pl-10 mb-20">
+          <div
+            aria-hidden="true"
+            className="absolute left-0 top-2 bottom-2 w-px bg-white/15"
+          />
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleY }}
+            className="absolute left-0 top-2 bottom-2 w-[2px] bg-brand origin-top"
+          />
+
+          <div className="divide-y divide-white/12">
+            {entries.map((entry, idx) => (
+              <FadeIn key={entry.title} delay={idx * 0.07}>
+                <div className="relative py-8 first:pt-2 last:pb-2 grid lg:grid-cols-12 gap-4 lg:gap-8">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-[29px] md:-left-[45px] ${
+                      idx === 0 ? 'top-4' : 'top-10'
+                    } w-2.5 h-2.5 border ${
+                      idx === 0
+                        ? 'bg-brand border-brand'
+                        : 'bg-obsidian border-brand'
+                    }`}
                   />
 
-                  {/* Alternate layout */}
-                  <div className={`${index % 2 === 0 ? 'md:mr-auto md:pr-12 md:text-right' : 'md:ml-auto md:pl-12'}`}>
-                    <motion.div
-                      className="bg-surface2 border border-white/5 rounded-3xl p-6 md:p-8"
-                      initial={{ opacity: 0, x: index % 2 === 0 ? 50 : -50 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.3 + index * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                    >
-                      <div className={`flex items-center gap-3 mb-4 ${index % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
-                        <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
-                          <Briefcase className="w-5 h-5 text-accent" />
-                        </div>
-                        <span className="text-xs uppercase tracking-wider text-accent">{exp.company}</span>
-                      </div>
+                  <div className="lg:col-span-4 space-y-1">
+                    <div className="font-mono text-xs uppercase tracking-[0.04em] text-brandSoft">
+                      0{idx + 1} // {entry.kind}
+                    </div>
+                    <div className="font-display text-3xl font-bold uppercase text-white">
+                      {entry.period}
+                    </div>
+                  </div>
 
-                      <h3 className="text-xl font-semibold text-primary mb-2">
-                        {exp.title}
-                      </h3>
-                      
-                      <div className="flex flex-wrap gap-3 text-sm text-muted mb-4">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {exp.period}
-                        </span>
-                      </div>
-
-                      <p className="text-sm text-muted/80 leading-relaxed">
-                        {exp.description}
-                      </p>
-                    </motion.div>
+                  <div className="lg:col-span-8">
+                    <h3 className="font-sans text-xl md:text-2xl font-bold tracking-[-0.02em] text-white mb-1">
+                      {entry.title}
+                    </h3>
+                    <p className="font-mono text-xs uppercase text-inkLightMuted mb-3">
+                      {entry.subtitle}
+                    </p>
+                    <p className="text-sm md:text-base text-inkLight/80 leading-relaxed max-w-2xl">
+                      {entry.description}
+                    </p>
                   </div>
                 </div>
               </FadeIn>
@@ -131,26 +120,42 @@ export function Experience() {
           </div>
         </div>
 
-        {/* Goals Section */}
-        <FadeIn delay={0.5} className="mt-20 text-center">
-          <div className="bg-surface2 border border-white/5 rounded-3xl p-8 md:p-12 max-w-3xl mx-auto">
-            <h3 className="text-2xl md:text-3xl font-bold text-primary mb-4">
-              Looking Forward
-            </h3>
-            <p className="text-base md:text-lg text-muted/80 leading-relaxed mb-6">
-              I'm seeking <span className="text-accent font-medium">AI Engineer internship opportunities</span> where
-              I can apply Python, computer vision and RAG, learn from experienced engineers, and contribute
-              to useful AI applications with clear evaluation and reliable software foundations.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              {['Computer Vision', 'LLM & RAG', 'Model Evaluation', 'AI Application Engineering'].map((goal) => (
-                <span
-                  key={goal}
-                  className="px-4 py-2 bg-accent/10 border border-accent/20 rounded-full text-sm text-accent"
-                >
-                  {goal}
-                </span>
-              ))}
+        {/* Crisp Pure White Internship Panel */}
+        <FadeIn delay={0.12}>
+          <div className="bg-white text-ink p-8 sm:p-10 md:p-14 shadow-2xl">
+            <div className="grid lg:grid-cols-12 gap-8 md:gap-10 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <p className="font-mono text-xs uppercase tracking-[0.04em] text-brand font-semibold">
+                  {copy.internshipEyebrow}
+                </p>
+                <h3 className="font-sans text-2xl sm:text-3xl md:text-4xl font-extrabold uppercase tracking-[-0.03em] leading-[1.18] text-ink">
+                  {copy.internshipTitle}
+                </h3>
+                <p className="text-sm md:text-base text-inkMuted leading-relaxed max-w-xl">
+                  {copy.internshipBody}
+                </p>
+                <div className="pt-2">
+                  <Button href="#contact" variant="brand" size="lg" icon="arrow">
+                    {copy.internshipCta}
+                  </Button>
+                </div>
+              </div>
+
+              <ul className="lg:col-span-5 space-y-4">
+                {copy.internshipGoals.map((goal) => (
+                  <li key={goal} className="flex items-center gap-4">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center shrink-0"
+                    >
+                      <Check className="w-4 h-4 stroke-[2.75]" />
+                    </span>
+                    <span className="text-sm md:text-[15px] font-medium text-ink leading-snug">
+                      {goal}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </FadeIn>

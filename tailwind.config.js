@@ -7,37 +7,35 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#050505',
-        surface: '#101010',
-        surface2: '#171717',
-        surface3: '#1F1F1F',
-        primary: '#F2F2E8',
-        accent: '#CFCAB7',
-        muted: '#9CA3AF',
+        paper: '#F1EFE9',
+        paperSoft: '#F6F5F0',
+        obsidian: '#080808',
+        ink: '#0D0D0D',
+        inkMuted: '#575754',
+        inkLight: '#F3F3F3',
+        inkLightMuted: '#A1A19B',
+        brand: '#D83320',
+        brandDeep: '#B31200',
+        brandSoft: '#FF5440',
+        gold: '#FFC800',
+        line: '#DCDAD3',
+        lineDark: 'rgba(243, 243, 243, 0.12)',
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        serif: ['"Instrument Serif"', 'serif'],
+        display: ['"Barlow Condensed"', '"Be Vietnam Pro"', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        hand: ['"Patrick Hand"', '"Be Vietnam Pro"', 'cursive'],
       },
-      animation: {
-        'float': 'float 6s ease-in-out infinite',
-        'pulse-slow': 'pulse 4s ease-in-out infinite',
-        'typing': 'typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite',
+      letterSpacing: {
+        tightest: '-0.055em',
+        editorial: '-0.03em',
       },
-      keyframes: {
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-20px)' },
-        },
-        typing: {
-          'from': { width: '0' },
-          'to': { width: '100%' },
-        },
-        'blink-caret': {
-          '50%': { borderColor: 'transparent' },
-        },
+      transitionTimingFunction: {
+        editorial: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        snap: 'cubic-bezier(0.19, 1, 0.22, 1)',
       },
     },
   },
   plugins: [],
-}
+};

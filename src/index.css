@@ -1,102 +1,216 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-* {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+:root {
+  --kp-paper: #f1efe9;
+  --kp-white: #ffffff;
+  --kp-dark: #080808;
+  --kp-ink: #0d0d0d;
+  --kp-ink-muted: #575754;
+  --kp-brand: #d83320;
+  --kp-brand-hover: #b31200;
+  --kp-line: #dcdad3;
+  --kp-step: 44px;
 }
 
-html {
-  scroll-behavior: smooth;
+@layer base {
+  html {
+    background-color: var(--kp-paper);
+    color: var(--kp-ink);
+    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  body {
+    background-color: var(--kp-paper);
+    color: var(--kp-ink);
+    overflow-x: clip;
+  }
 }
 
-body {
-  background-color: #050505;
-  color: #F2F2E8;
-  overflow-x: hidden;
-}
-
-/* Selection */
 ::selection {
-  background-color: #CFCAB7;
-  color: #050505;
+  background-color: var(--kp-brand);
+  color: #ffffff;
 }
 
-/* Scrollbar */
+/* Crisp editorial scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: var(--kp-paper);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1F1F1F;
-  border-radius: 3px;
+  background: #bdbab1;
+  border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #CFCAB7;
+  background: var(--kp-brand);
 }
 
-/* Custom focus */
+/* High-visibility keyboard focus */
 *:focus-visible {
-  outline: 2px solid #CFCAB7;
-  outline-offset: 2px;
+  outline: 2px solid var(--kp-brand);
+  outline-offset: 3px;
 }
 
-/* Animated grid background */
-.grid-bg {
-  background-image: 
-    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-  background-size: 60px 60px;
-  pointer-events: none;
+/* KP3-inspired stepped architectural top edge for dark obsidian sections */
+.step-top-dark {
+  --step: 44px;
+  clip-path: polygon(
+    0 0,
+    50% 0,
+    50% var(--step),
+    100% var(--step),
+    100% 100%,
+    0 100%
+  );
+  margin-top: -22px;
 }
 
-/* Glow effects */
-.glow-text {
-  text-shadow: 0 0 40px rgba(207, 202, 183, 0.3);
+@media (max-width: 767px) {
+  .step-top-dark {
+    --step: 26px;
+    margin-top: -12px;
+  }
 }
 
-.glow-border {
-  box-shadow: 0 0 20px rgba(207, 202, 183, 0.1);
+/* Signature diagonal glass shine sweep on primary CTA buttons & chips */
+@keyframes kp-shine-sweep {
+  0% {
+    left: -130px;
+  }
+  100% {
+    left: calc(100% + 130px);
+  }
 }
 
-/* Noise texture */
-.noise {
+.kp-shine {
   position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s, color 0.25s;
 }
 
-.noise::before {
+.kp-shine::after {
   content: '';
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  opacity: 0.03;
   pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: -130px;
+  width: 84px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.38);
+  transform: skewX(-20deg);
 }
 
-/* Gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #F2F2E8 0%, #CFCAB7 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+@media (hover: hover) {
+  .kp-shine:hover {
+    transform: scale(1.018);
+  }
+  .kp-shine:hover::after {
+    animation: kp-shine-sweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
-/* Card hover glow */
-.card-glow {
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+/* Elevated crisp white card that inverts cleanly to Signal Vermilion on hover */
+.kp-invert-card {
+  background-color: #ffffff;
+  color: #0d0d0d;
+  box-shadow:
+    0 -4px 16px -6px rgba(0, 0, 0, 0.05),
+    0 2px 6px -2px rgba(0, 0, 0, 0.04),
+    0 12px 24px -12px rgba(0, 0, 0, 0.07),
+    0 24px 48px -20px rgba(0, 0, 0, 0.09);
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.32s ease,
+    color 0.32s ease,
+    border-color 0.32s ease;
 }
 
-.card-glow:hover {
-  box-shadow: 0 0 30px rgba(207, 202, 183, 0.1);
-  border-color: rgba(207, 202, 183, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .kp-invert-card:hover {
+    background-color: var(--kp-brand);
+    color: #ffffff;
+    transform: translateY(-4px);
+  }
 }
 
-/* Keep section headings visible below the fixed navigation. */
-section[id] { scroll-margin-top: 5rem; }
+/* Subtle architectural blueprint dot-matrix background for the warm paper Hero */
+.hero-print-grid {
+  background-image:
+    radial-gradient(circle, rgba(13, 13, 13, 0.22) 1px, transparent 1px),
+    linear-gradient(to right, rgba(13, 13, 13, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(13, 13, 13, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+}
+
+/* Kinetic marquee */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 32s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Hide ugly OS horizontal scrollbar on custom arrow-controlled decks */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep section headings visible below sticky chip header */
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .kp-shine:hover::after {
+    animation: none;
+  }
+}

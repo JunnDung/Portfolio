@@ -21,7 +21,6 @@ The selected projects emphasize computer vision, OCR and library RAG.
 `learningHighlights` links applied concepts to repository evidence.
 Team contributions are labeled separately; Traffic Lens remains private and displays
 an access label instead of a public source link.
-SmartOrder's old source URL is unavailable; its project card is retained without a broken link.
 
 Content reviewed on November 3, 2026:
 

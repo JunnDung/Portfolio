@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
+  useInView,
   motion,
   useReducedMotion,
   useScroll,
@@ -63,6 +65,7 @@ export function Projects() {
   const [offsetIndex, setOffsetIndex] = useState(0);
   const [stageWidth, setStageWidth] = useState(0);
   const [visibleCount, setVisibleCount] = useState(3);
+  const [roomForSticky, setRoomForSticky] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -86,6 +89,8 @@ export function Projects() {
         setStageWidth(stage.clientWidth);
       }
       setVisibleCount(getVisibleCount(window.innerWidth));
+      // Short viewports need natural document height, not a clipped sticky card.
+      setRoomForSticky(window.innerHeight >= 900);
     };
 
     updateMetrics();
@@ -104,7 +109,7 @@ export function Projects() {
   const clampedOffset = Math.min(offsetIndex, maxOffset);
 
   // KP3 signature sticky scroll-driven horizontal glide on tablet/desktop when > visibleCount cards exist
-  const isStickyHorizontal = !prefersReduced && visibleCount >= 2 && maxOffset > 0;
+  const isStickyHorizontal = roomForSticky && !prefersReduced && visibleCount >= 2 && maxOffset > 0;
 
   const cardWidth =
     stageWidth > 0
@@ -151,9 +156,10 @@ export function Projects() {
   const canStepPrev = clampedOffset > 0;
   const canStepNext = clampedOffset < maxOffset;
 
-  const effectiveActiveId = featuredProjects.some((p) => p.id === activeCardId)
+  const visibleProjects = featuredProjects.slice(clampedOffset, clampedOffset + visibleCount);
+  const effectiveActiveId = visibleProjects.some((p) => p.id === activeCardId)
     ? activeCardId
-    : featuredProjects[0]?.id ?? '';
+    : visibleProjects[0]?.id ?? '';
 
   const goToStep = useCallback(
     (nextStep: number, dir: -1 | 1 = 1) => {
@@ -230,6 +236,7 @@ export function Projects() {
 
   const handleFilterChange = (nextFilter: FilterKey) => {
     setActiveFilter(nextFilter);
+    setActiveCardId(projects.find((p) => p.featured && matchesFilter(p, nextFilter))?.id ?? '');
     lastStepRef.current = 0;
     setOffsetIndex(0);
     if (trackRef.current) {
@@ -241,7 +248,8 @@ export function Projects() {
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('a, button')) return;
+    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button')) return;
+    if (maxOffset > 0) event.currentTarget.setPointerCapture(event.pointerId);
     dragStartX.current = event.clientX;
     setIsDragging(true);
   };
@@ -369,7 +377,7 @@ export function Projects() {
               ref={stageRef}
               onPointerDown={handlePointerDown}
               onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerCancel}
+              onLostPointerCapture={handlePointerCancel}
               onPointerCancel={handlePointerCancel}
               className={`overflow-hidden select-none touch-pan-y ${
                 isStickyHorizontal ? 'flex-1 min-h-0 flex items-stretch' : ''
@@ -394,7 +402,9 @@ export function Projects() {
                   return (
                     <article
                       key={project.id}
-                      onMouseEnter={() => setActiveCardId(project.id)}
+                      onPointerMove={(e) => {
+                        if (!isDragging && e.pointerType === 'mouse' && (e.movementX || e.movementY)) setActiveCardId(project.id);
+                      }}
                       onFocusCapture={() => setActiveCardId(project.id)}
                       onClick={() => setActiveCardId(project.id)}
                       style={cardWidth > 0 ? { width: `${cardWidth}px` } : undefined}
@@ -405,6 +415,7 @@ export function Projects() {
                         index={idx}
                         isActive={isActive}
                         compact={isStickyHorizontal}
+                        canPlay={!modalProject}
                         onExpand={() => setModalProject(project)}
                       />
                     </article>
@@ -423,6 +434,7 @@ export function Projects() {
                       <button
                         key={stepIdx}
                         type="button"
+                        aria-current={isCurrent ? 'step' : undefined}
                         aria-label={`View slide ${stepIdx + 1} of ${maxOffset + 1}`}
                         onClick={() =>
                           goToStep(stepIdx, stepIdx >= clampedOffset ? 1 : -1)
@@ -679,14 +691,14 @@ export function Projects() {
       </div>
 
       {/* Fullscreen Widescreen Demo Storyboard Modal */}
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {modalProject && (
           <DemoCinemaModal
             project={modalProject}
             onClose={() => setModalProject(null)}
           />
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </section>
   );
 }
@@ -696,18 +708,24 @@ function KpDemoPosterCard({
   index,
   isActive,
   compact,
+  canPlay,
   onExpand,
 }: {
   project: Project;
   index: number;
   isActive: boolean;
   compact: boolean;
+  canPlay: boolean;
   onExpand: () => void;
 }) {
   const { lang } = useLanguage();
   const copy = UI_COPY[lang].projects;
   const t = PROJECT_TRANSLATIONS[lang][project.id];
   const steps = t?.steps ?? PROJECT_STORY_STEPS[project.id] ?? [];
+  const previewRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(previewRef, { amount: 0.3 });
+  const reduced = useReducedMotion();
+  const playing = isActive && inView && canPlay && !reduced;
 
   return (
     <div
@@ -745,14 +763,14 @@ function KpDemoPosterCard({
         </p>
       </div>
 
-      {/* Center Stage: Adaptive height so sticky 100svh never clips on laptop screens */}
-      <div className="relative flex-1 min-h-[145px] my-2.5 flex flex-col items-center justify-center overflow-hidden">
+      {/* Every card has a readable poster; only its selected, visible storyboard plays. */}
+      <div className="relative flex-1 min-h-[145px] my-2.5 flex flex-col items-center justify-center">
         <div
-          className={`w-full h-full max-h-[210px] transition-opacity duration-300 ${
-            isActive ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
+          ref={previewRef}
+          data-playing={playing}
+          className="project-preview-frame"
         >
-          <ProjectStickmanDemo projectId={project.id} active={isActive} />
+          <ProjectStickmanDemo projectId={project.id} active={playing} />
         </div>
 
         {steps.length > 0 && (
@@ -790,7 +808,7 @@ function KpDemoPosterCard({
                 e.stopPropagation();
                 onExpand();
               }}
-              className="inline-flex items-center gap-2 underline underline-offset-4 decoration-1 hover:opacity-80"
+              className="project-demo-trigger inline-flex items-center gap-2 underline underline-offset-4 decoration-1 hover:opacity-80"
             >
               <span aria-hidden="true">→</span>
               <span>{copy.watchFullDemo}</span>
@@ -857,12 +875,29 @@ function DemoCinemaModal({
   const t = PROJECT_TRANSLATIONS[lang][project.id];
   const steps = t?.steps ?? PROJECT_STORY_STEPS[project.id] ?? [];
 
+  const prefersReduced = useReducedMotion();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [replayKey, setReplayKey] = useState(0);
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const controls = dialogRef.current.querySelectorAll<HTMLElement>('button, a[href]');
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first?.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -870,6 +905,7 @@ function DemoCinemaModal({
 
   return (
     <motion.div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="demo-modal-title"
@@ -881,10 +917,10 @@ function DemoCinemaModal({
       className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-4 md:p-8 flex items-center justify-center overflow-y-auto"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        initial={prefersReduced ? false : { opacity: 0, scale: 0.985, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+        exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.985, y: 8 }}
+        transition={{ duration: prefersReduced ? 0 : 0.24, ease: EASE_EDITORIAL }}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl bg-obsidian border border-white/15 shadow-2xl overflow-hidden my-auto"
       >
@@ -924,6 +960,7 @@ function DemoCinemaModal({
             <button
               type="button"
               onClick={onClose}
+              ref={closeRef}
               aria-label="Close demo preview"
               className="w-9 h-9 bg-white text-obsidian hover:bg-brand hover:text-white flex items-center justify-center transition-colors"
             >

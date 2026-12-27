@@ -46,3 +46,10 @@ For hosting under a subdirectory, configure Vite's `base` for that path before b
 Check navigation at mobile and desktop widths, including Escape to close the
 mobile menu. Check Hero cards at 1024, 1280 and 1440px, and confirm that email
 text wraps and all contact links point to the intended profiles.
+
+To regression-test the project previews, start the dev server in a separate terminal
+(`npm run dev -- --port 4207 --strictPort`), install the test browser once with
+`npx playwright-core install chromium`, then run `npm run test:carousel`.
+Set `BASE_URL` to test another deployment or `CHROMIUM_PATH` to use an existing
+Chromium binary. The suite covers visible previews, mouse/keyboard navigation,
+touch swipe, reduced motion, filters and the full-size demo player.

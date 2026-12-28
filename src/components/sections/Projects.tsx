@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AnimatePresence,
   useInView,
   motion,
   useReducedMotion,
-  useScroll,
-  useTransform,
 } from 'framer-motion';
 import {
   Github,
@@ -59,25 +57,26 @@ export function Projects() {
   const projectMap = PROJECT_TRANSLATIONS[lang];
 
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
-  const [activeCardId, setActiveCardId] = useState<string>('bien-so-viet');
   const [expandedArchiveId, setExpandedArchiveId] = useState<string | null>(null);
   const [modalProject, setModalProject] = useState<Project | null>(null);
   const [offsetIndex, setOffsetIndex] = useState(0);
   const [stageWidth, setStageWidth] = useState(0);
   const [visibleCount, setVisibleCount] = useState(3);
   const [roomForSticky, setRoomForSticky] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [tooTightAt, setTooTightAt] = useState('');
   const [isDragging, setIsDragging] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const dragStartX = useRef<number | null>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
   const lastStepRef = useRef(0);
   const prefersReduced = useReducedMotion();
 
-  const featuredProjects = projects.filter(
+  const featuredProjects = useMemo(() => projects.filter(
     (p) => p.featured && matchesFilter(p, activeFilter)
-  );
+  ), [activeFilter]);
   const otherProjects = projects.filter(
     (p) => !p.featured && matchesFilter(p, activeFilter)
   );
@@ -89,8 +88,9 @@ export function Projects() {
         setStageWidth(stage.clientWidth);
       }
       setVisibleCount(getVisibleCount(window.innerWidth));
-      // Short viewports need natural document height, not a clipped sticky card.
-      setRoomForSticky(window.innerHeight >= 900);
+      // Short viewports show a normal vertical list rather than clipping a pinned card.
+      setViewportHeight(window.innerHeight);
+      setRoomForSticky(window.innerHeight >= (window.innerWidth < 640 ? 740 : 700));
     };
 
     updateMetrics();
@@ -105,47 +105,45 @@ export function Projects() {
   }, [featuredProjects.length]);
 
   const gap = visibleCount === 1 ? 12 : 16;
-  const maxOffset = Math.max(0, featuredProjects.length - visibleCount);
+  // The selected demo and the left edge are different. Even with three posters
+  // visible there are six selection stops, including the last two posters.
+  const maxOffset = Math.max(0, featuredProjects.length - 1);
   const clampedOffset = Math.min(offsetIndex, maxOffset);
+  const fitKey = [stageWidth, viewportHeight, activeFilter, lang].join(':');
+  const stacked = !roomForSticky || tooTightAt === fitKey;
+  const sticky = !stacked && maxOffset > 0;
+  const railOffset = Math.min(clampedOffset, Math.max(0, featuredProjects.length - visibleCount));
+  const cardWidth = stageWidth > 0
+    ? (stageWidth - gap * (visibleCount - 1)) / visibleCount : 0;
+  const translateX = cardWidth > 0 ? -railOffset * (cardWidth + gap) : 0;
 
-  // KP3 signature sticky scroll-driven horizontal glide on tablet/desktop when > visibleCount cards exist
-  const isStickyHorizontal = roomForSticky && !prefersReduced && visibleCount >= 2 && maxOffset > 0;
-
-  const cardWidth =
-    stageWidth > 0
-      ? (stageWidth - gap * (visibleCount - 1)) / visibleCount
-      : 0;
-  const maxTravelPx = cardWidth > 0 ? maxOffset * (cardWidth + gap) : 0;
-  const discreteTranslateX = cardWidth > 0 ? -clampedOffset * (cardWidth + gap) : 0;
-
-  const { scrollYProgress } = useScroll({
-    target: trackRef,
-    offset: ['start start', 'end end'],
-  });
-
-  const stickyX = useTransform(scrollYProgress, [0, 1], [0, -maxTravelPx]);
-
-  // Sync live step indicator & active red card while scrolling vertically through sticky track
+  // Font size, translation and filter can change the minimum readable height.
+  // If even one footer cannot fit, use ordinary page flow for this layout.
   useEffect(() => {
-    if (!isStickyHorizontal) return;
-    const unsubscribe = scrollYProgress.on('change', (progress) => {
-      const nextStep = Math.max(0, Math.min(maxOffset, Math.round(progress * maxOffset)));
-      if (nextStep !== lastStepRef.current) {
-        const dir = nextStep > lastStepRef.current ? 1 : -1;
-        lastStepRef.current = nextStep;
-        setOffsetIndex(nextStep);
-        const revealIdx =
-          dir > 0
-            ? Math.min(featuredProjects.length - 1, nextStep + visibleCount - 1)
-            : nextStep;
-        const nextProj = featuredProjects[revealIdx];
-        if (nextProj) setActiveCardId(nextProj.id);
-      }
-    });
-    return () => unsubscribe();
-  }, [isStickyHorizontal, scrollYProgress, maxOffset, featuredProjects, visibleCount]);
+    const stage = stageRef.current;
+    if (!sticky || !stage || stageWidth < 1) return;
+    let frame = 0;
+    const measure = () => {
+      const truncated = [...stage.querySelectorAll('article')].some(card => {
+        const footer = card.firstElementChild?.lastElementChild;
+        return footer && footer.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom + 1;
+      });
+      if (truncated) setTooTightAt(fitKey);
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(stage);
+    stage.querySelectorAll('article > div > div:last-child').forEach(el => observer.observe(el));
+    schedule();
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [fitKey, sticky, stageWidth]);
 
-  // Pause Lenis background scroll while modal dialog is open
+  const select = useCallback((index: number) => {
+    const next = Math.max(0, Math.min(maxOffset, index));
+    lastStepRef.current = next;
+    setOffsetIndex(next);
+  }, [maxOffset]);
+
   useEffect(() => {
     if (modalProject) {
       stopLenis();
@@ -153,49 +151,97 @@ export function Projects() {
     }
   }, [modalProject, stopLenis, startLenis]);
 
+  const goToStep = useCallback((index: number) => {
+    const next = Math.max(0, Math.min(maxOffset, index));
+    const track = trackRef.current;
+    if (!track) return;
+    select(next);
+    const top = track.getBoundingClientRect().top + window.scrollY;
+    // Move the page coordinate immediately; animate only the short lateral step.
+    // This also resets Lenis's pending wheel target when using keys or controls.
+    if (sticky) {
+      const span = track.offsetHeight - (track.firstElementChild as HTMLElement).offsetHeight;
+      scrollTo(top + next * span / maxOffset, { immediate: true });
+    } else if (stacked && next > 0) {
+      const card = stageRef.current?.querySelectorAll('article')[next];
+      if (card) scrollTo(card.getBoundingClientRect().top + window.scrollY - 64, { immediate: true });
+    } else if (stacked) scrollTo(top, { immediate: true });
+  }, [sticky, stacked, maxOffset, scrollTo, select]);
+  const stepDeck = useCallback((dir: -1 | 1) => goToStep(lastStepRef.current + dir), [goToStep]);
   const canStepPrev = clampedOffset > 0;
   const canStepNext = clampedOffset < maxOffset;
 
-  const visibleProjects = featuredProjects.slice(clampedOffset, clampedOffset + visibleCount);
-  const effectiveActiveId = visibleProjects.some((p) => p.id === activeCardId)
-    ? activeCardId
-    : visibleProjects[0]?.id ?? '';
-
-  const goToStep = useCallback(
-    (nextStep: number, dir: -1 | 1 = 1) => {
-      const clamped = Math.max(0, Math.min(maxOffset, nextStep));
-      lastStepRef.current = clamped;
-      setOffsetIndex(clamped);
-
-      const revealIdx =
-        dir > 0
-          ? Math.min(featuredProjects.length - 1, clamped + visibleCount - 1)
-          : clamped;
-      const targetProject = featuredProjects[revealIdx];
-      if (targetProject) {
-        setActiveCardId(targetProject.id);
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || maxOffset === 0 || modalProject) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = track.getBoundingClientRect();
+      if (stacked) {
+        const line = Math.min(window.innerHeight * 0.35, 190);
+        let current = 0;
+        stageRef.current?.querySelectorAll('article').forEach((card, i) => {
+          if (card.getBoundingClientRect().top <= line) current = i;
+        });
+        if (current !== lastStepRef.current) select(current);
+      } else if (sticky) {
+        const span = track.offsetHeight - (track.firstElementChild as HTMLElement).offsetHeight;
+        const next = Math.round(Math.min(1, Math.max(0, -rect.top / Math.max(1, span))) * maxOffset);
+        if (next !== lastStepRef.current) select(next);
       }
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [stacked, sticky, select, maxOffset, modalProject]);
 
-      if (isStickyHorizontal && trackRef.current && maxOffset > 0) {
-        const track = trackRef.current;
-        const trackTop = track.getBoundingClientRect().top + window.scrollY;
-        const scrollableSpan = Math.max(1, track.offsetHeight - window.innerHeight);
-        const targetY = trackTop + (clamped / maxOffset) * scrollableSpan;
-        scrollTo(targetY, { duration: 0.85 });
-      }
-    },
-    [featuredProjects, visibleCount, maxOffset, isStickyHorizontal, scrollTo]
-  );
-
-  const stepDeck = useCallback(
-    (dir: -1 | 1) => {
-      if (featuredProjects.length <= visibleCount) return;
-      const next = Math.max(0, Math.min(maxOffset, clampedOffset + dir));
-      if (next === clampedOffset) return;
-      goToStep(next, dir);
-    },
-    [featuredProjects.length, visibleCount, maxOffset, clampedOffset, goToStep]
-  );
+  useEffect(() => {
+    if (!sticky || modalProject) return;
+    let previous = -Infinity, previousDir = 0, lastDistance = 0, lastAdvance = -Infinity;
+    let total = 0, spent = false;
+    const wheel = (event: WheelEvent) => {
+      // Never consume pinch-zoom, horizontal panning or nested dialog scrolling.
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !event.cancelable || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const track = trackRef.current;
+      if (!track) return;
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+      const dir = Math.sign(delta), now = performance.now();
+      const distance = Math.abs(delta), gap = now - previous;
+      // Slow frames can space out momentum events. A decaying tail remains one
+      // gesture, but a fresh push or sustained wheel notches can keep advancing.
+      const tail = spent && distance < lastDistance && gap < 380;
+      const renewed = spent && now - lastAdvance > 380 && distance >= 40 && distance >= lastDistance;
+      if ((gap > 170 && !tail) || renewed || dir !== previousDir) { total = 0; spent = false; }
+      previous = now; previousDir = dir; lastDistance = distance;
+      const top = track.getBoundingClientRect().top;
+      const span = track.offsetHeight - (track.firstElementChild as HTMLElement).offsetHeight;
+      const above = top > 2, below = top < -span - 2;
+      const entering = (above && dir > 0 && top <= delta) || (below && dir < 0 && -span - top <= -delta);
+      if ((above || below) && !entering) return;
+      const index = lastStepRef.current;
+      // Release the next fresh gesture at either boundary; momentum from the
+      // gesture that selected the final/first project must not race past it.
+      if (!entering && !spent && ((dir < 0 && index === 0) || (dir > 0 && index === maxOffset))) return;
+      event.preventDefault();
+      // Lenis listens on window in the bubble phase. It must not replay our input.
+      event.stopImmediatePropagation();
+      if (spent) return;
+      total += Math.abs(delta);
+      if (!entering && total < 30) return;
+      spent = true; lastAdvance = now;
+      goToStep(entering ? (above ? 0 : maxOffset) : index + dir);
+    };
+    window.addEventListener('wheel', wheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', wheel, true);
+  }, [sticky, modalProject, maxOffset, goToStep]);
 
   // Support physical ArrowLeft / ArrowRight keys when #projects is in view
   useEffect(() => {
@@ -217,7 +263,8 @@ export function Projects() {
 
       const section = sectionRef.current;
       if (!section) return;
-      const rect = section.getBoundingClientRect();
+      const rect = trackRef.current?.getBoundingClientRect();
+      if (!rect) return;
       const inView = rect.top < window.innerHeight * 0.75 && rect.bottom > window.innerHeight * 0.25;
       if (!inView) return;
 
@@ -236,43 +283,39 @@ export function Projects() {
 
   const handleFilterChange = (nextFilter: FilterKey) => {
     setActiveFilter(nextFilter);
-    setActiveCardId(projects.find((p) => p.featured && matchesFilter(p, nextFilter))?.id ?? '');
     lastStepRef.current = 0;
     setOffsetIndex(0);
     if (trackRef.current) {
       const top = trackRef.current.getBoundingClientRect().top + window.scrollY;
       if (window.scrollY > top) {
-        scrollTo(top, { duration: 0.65 });
+        scrollTo(top, { immediate: true });
       }
     }
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button')) return;
-    if (maxOffset > 0) event.currentTarget.setPointerCapture(event.pointerId);
-    dragStartX.current = event.clientX;
+    if (maxOffset === 0 || !event.isPrimary || event.button !== 0 || (event.target as Element).closest('a, button')) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragStart.current = { x: event.clientX, y: event.clientY };
     setIsDragging(true);
   };
 
   const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
-    const deltaX = event.clientX - dragStartX.current;
-    dragStartX.current = null;
+    if (!dragStart.current) return;
+    const deltaX = event.clientX - dragStart.current.x, deltaY = event.clientY - dragStart.current.y;
+    dragStart.current = null;
     setIsDragging(false);
 
-    if (Math.abs(deltaX) > 48) {
+    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > 1.3 * Math.abs(deltaY)) {
       if (deltaX < 0 && canStepNext) stepDeck(1);
       else if (deltaX > 0 && canStepPrev) stepDeck(-1);
     }
   };
 
   const handlePointerCancel = () => {
-    dragStartX.current = null;
+    dragStart.current = null;
     setIsDragging(false);
   };
-
-  const rangeStart = featuredProjects.length > 0 ? clampedOffset + 1 : 0;
-  const rangeEnd = Math.min(featuredProjects.length, clampedOffset + visibleCount);
 
   return (
     <section
@@ -287,22 +330,23 @@ export function Projects() {
       {featuredProjects.length > 0 && (
         <div
           ref={trackRef}
+          data-project-track={stacked ? 'stack' : 'deck'}
           className="relative z-10 max-w-[1440px] mx-auto px-5 md:px-12 mb-16"
           style={
-            isStickyHorizontal
-              ? { height: `calc(100svh + ${maxOffset * 380}px)` }
+            sticky
+              ? { height: `calc(100svh + ${maxOffset} * clamp(224px, 37svh, 380px))` }
               : undefined
           }
         >
           <div
             className={
-              isStickyHorizontal
-                ? 'sticky top-0 h-[100svh] flex flex-col justify-center pt-[64px] pb-6'
+              sticky
+                ? 'project-pin sticky top-0 h-[100svh] flex flex-col justify-center pt-14 md:pt-16 pb-3 md:pb-5'
                 : 'pt-10 pb-4'
             }
           >
             {/* KP3 Header Layout */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 md:gap-6 mb-6 md:mb-8 shrink-0">
+            <div className="project-header flex flex-col lg:flex-row lg:items-end justify-between gap-2 md:gap-4 mb-3 md:mb-5 shrink-0">
               <div>
                 <p className="font-mono text-xs md:text-[13px] uppercase tracking-[-0.02em] text-inkLight/90 mb-2">
                   {copy.eyebrow}
@@ -348,7 +392,7 @@ export function Projects() {
                 {/* Signature 52x52 Square White Arrow Controls + Range Counter */}
                 <div className="flex items-center gap-2.5">
                   <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-inkLightMuted tabular-nums mr-1">
-                    0{rangeStart}–0{rangeEnd} / 0{featuredProjects.length}
+                    {String(clampedOffset + 1).padStart(2, '0')} / {String(featuredProjects.length).padStart(2, '0')}
                   </span>
                   <button
                     type="button"
@@ -380,41 +424,34 @@ export function Projects() {
               onLostPointerCapture={handlePointerCancel}
               onPointerCancel={handlePointerCancel}
               className={`overflow-hidden select-none touch-pan-y ${
-                isStickyHorizontal ? 'flex-1 min-h-0 flex items-stretch' : ''
+                sticky ? 'flex-1 min-h-0 flex items-stretch' : ''
               } ${maxOffset > 0 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''}`}
             >
               <motion.div
-                className="flex h-full will-change-transform"
-                style={
-                  isStickyHorizontal
-                    ? { gap: `${gap}px`, x: stickyX }
-                    : { gap: `${gap}px` }
-                }
-                animate={isStickyHorizontal ? undefined : { x: discreteTranslateX }}
-                transition={
-                  isStickyHorizontal
-                    ? undefined
-                    : { duration: prefersReduced ? 0 : 0.52, ease: EASE_EDITORIAL }
-                }
+                className={stacked ? 'grid gap-4' : 'flex h-full'}
+                style={stacked ? undefined : { gap }}
+                animate={{ x: stacked ? 0 : translateX }}
+                transition={{ duration: prefersReduced || stacked ? 0 : 0.3, ease: EASE_EDITORIAL }}
               >
                 {featuredProjects.map((project, idx) => {
-                  const isActive = project.id === effectiveActiveId;
+                  const isActive = idx === clampedOffset;
+                  const hidden = !stacked && (idx < railOffset || idx >= railOffset + visibleCount);
                   return (
                     <article
                       key={project.id}
-                      onPointerMove={(e) => {
-                        if (!isDragging && e.pointerType === 'mouse' && (e.movementX || e.movementY)) setActiveCardId(project.id);
+                      aria-current={isActive}
+                      ref={(node) => { if (node) node.inert = hidden; }}
+                      onClick={(e) => {
+                        if (!isActive && !(e.target as Element).closest('a,button') && !stacked) goToStep(idx);
                       }}
-                      onFocusCapture={() => setActiveCardId(project.id)}
-                      onClick={() => setActiveCardId(project.id)}
-                      style={cardWidth > 0 ? { width: `${cardWidth}px` } : undefined}
-                      className="flex-none w-full sm:w-[calc((100%-16px)/2)] lg:w-[calc((100%-32px)/3)] h-full"
+                      style={!stacked && cardWidth > 0 ? { width: cardWidth } : undefined}
+                      className={stacked ? 'w-full' : 'flex-none w-full h-full'}
                     >
                       <KpDemoPosterCard
                         project={project}
                         index={idx}
                         isActive={isActive}
-                        compact={isStickyHorizontal}
+                        compact={sticky}
                         canPlay={!modalProject}
                         onExpand={() => setModalProject(project)}
                       />
@@ -426,7 +463,7 @@ export function Projects() {
 
             {/* Scroll / Slide Progress Indicator */}
             {maxOffset > 0 && (
-              <div className="mt-4 flex items-center justify-between gap-4 shrink-0">
+              <div className="mt-1 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1.5">
                   {Array.from({ length: maxOffset + 1 }).map((_, stepIdx) => {
                     const isCurrent = stepIdx === clampedOffset;
@@ -437,13 +474,10 @@ export function Projects() {
                         aria-current={isCurrent ? 'step' : undefined}
                         aria-label={`View slide ${stepIdx + 1} of ${maxOffset + 1}`}
                         onClick={() =>
-                          goToStep(stepIdx, stepIdx >= clampedOffset ? 1 : -1)
+                          goToStep(stepIdx)
                         }
-                        className={`h-1.5 transition-all duration-300 ${
-                          isCurrent
-                            ? 'w-10 bg-brand'
-                            : 'w-4 bg-white/20 hover:bg-white/45'
-                        }`}
+                        className="project-step-hit"
+                        data-selected={isCurrent}
                       />
                     );
                   })}

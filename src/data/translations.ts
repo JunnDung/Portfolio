@@ -197,7 +197,7 @@ export const UI_COPY = {
       },
     },
     projects: {
-      eyebrow: '[SELECTED AI & SOFTWARE DEMOS — HOVER OR CLICK TO WATCH] ↴',
+      eyebrow: '[SELECTED AI & SOFTWARE DEMOS]',
       heading: 'Projects & Contributions',
       filters: {
         all: 'All Work',
@@ -205,7 +205,7 @@ export const UI_COPY = {
         rag: 'LLM & RAG',
         software: 'Software & Coursework',
       },
-      dragHint: 'Use ← → arrows, drag cards, or expand any demo',
+      dragHint: 'Scroll to the next project, use arrows, or open a demo',
       archiveTitle: 'More Software & Coursework',
       archiveBadge: 'Interactive Demos',
       watchDemo: 'Watch Demo',
@@ -411,7 +411,7 @@ export const UI_COPY = {
       },
     },
     projects: {
-      eyebrow: '[DỰ ÁN AI & PHẦN MỀM TIÊU BIỂU — RÊ CHUỘT HOẶC BẤM ĐỂ XEM DEMO] ↴',
+      eyebrow: '[DỰ ÁN AI & PHẦN MỀM TIÊU BIỂU]',
       heading: 'Dự Án & Đóng Góp',
       filters: {
         all: 'Tất cả',
@@ -419,7 +419,7 @@ export const UI_COPY = {
         rag: 'LLM & RAG',
         software: 'Phần mềm & Đồ án',
       },
-      dragHint: 'Dùng phím ← →, kéo thẻ hoặc bấm mở rộng demo',
+      dragHint: 'Cuộn xem từng dự án, dùng phím mũi tên hoặc mở demo',
       archiveTitle: 'Phần Mềm & Đồ Án Môn Học Khác',
       archiveBadge: 'Demo Tương Tác',
       watchDemo: 'Xem Demo',

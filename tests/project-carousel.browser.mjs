@@ -91,13 +91,13 @@ try {
   const tall = await open({ viewport:{ width:1440, height:1000 } });
   await tall.locator('#projects').scrollIntoViewIfNeeded();
   // Start at the beginning of the sticky section, then use a physical wheel and keys.
-  await tall.getByRole('button', {name:'View slide 1 of 4'}).click();
+  await tall.getByRole('button', {name:'View slide 1 of 6'}).click();
   await tall.waitForTimeout(1100);
   const initialY = await tall.evaluate(() => scrollY);
   await tall.mouse.move(850,650);
   await tall.mouse.wheel(0,480);
-  await tall.waitForFunction(y => scrollY > y + 290, initialY);
-  await tall.waitForFunction(() => document.querySelector('button[aria-current=step]')?.getAttribute('aria-label') !== 'View slide 1 of 4');
+  await tall.waitForFunction(y => scrollY > y + 175, initialY);
+  await tall.waitForFunction(() => document.querySelector('button[aria-current=step]')?.getAttribute('aria-label') !== 'View slide 1 of 6');
   await tall.keyboard.press('ArrowRight');
   await tall.waitForTimeout(1200);
   assert.ok((await frames(tall)).every(r => r.opacity > 0.9), 'sticky wheel and keyboard keep covers visible');
